@@ -391,6 +391,17 @@
           </div>
         </div>
 
+        <!-- 뒷도라 표시패 슬롯 -->
+        <div class="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[11px] font-bold text-purple-300">뒷도라 표시패:</span>
+            <div id="ura-indicators-container" class="flex items-center gap-1.5">
+              <span class="text-[11px] text-emerald-200/50">없음 (뒷도라 표시패 모드에서 클릭)</span>
+            </div>
+          </div>
+          <span class="text-[10px] text-emerald-200/70">※ 리치 화료 시 적용</span>
+        </div>
+
         <!-- 빠른 예시 버튼 6종 (초보자 체험용) -->
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="text-[11px] font-bold text-slate-500 mr-1">빠른 예시:</span>
@@ -411,6 +422,7 @@
             <button type="button" data-input-mode="minkan" class="input-mode-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer bg-ivory-200 text-slate-700 hover:bg-ivory-300">명깡</button>
             <button type="button" data-input-mode="ankan" class="input-mode-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer bg-ivory-200 text-slate-700 hover:bg-ivory-300">암깡</button>
             <button type="button" data-input-mode="dora" class="input-mode-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer bg-ivory-200 text-slate-700 hover:bg-ivory-300">도라 표시패</button>
+            <button type="button" data-input-mode="ura" class="input-mode-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer bg-ivory-200 text-slate-700 hover:bg-ivory-300">뒷도라 표시패</button>
           </div>
           <p id="input-mode-hint" class="text-[11px] text-slate-500">팔레트에서 패를 클릭하면 손패에 자동 정렬되어 추가됩니다.</p>
         </div>
@@ -1052,7 +1064,8 @@
         hand: [],             // [{ id, red }] (화료패 포함)
         winIdx: -1,           // hand 배열 내 화료패 인덱스
         melds: [],            // [{ type, open, tiles: [{id, red}] }]
-        doraIndicators: [],   // [id, ...] (최대 5장)
+        doraIndicators: [],   // [id, ...] 도라 표시패 (최대 5장)
+        uraIndicators: [],    // [id, ...] 뒷도라 표시패 (최대 5장) 
         role: 'ko',
         winType: 'ron',
         roundWind: 27,        // 동(27)
@@ -1381,21 +1394,27 @@
     function getDoraStats() {
       const t = state.tiles;
       const doraTargets = t.doraIndicators.map(getDoraFromIndicator);
+      const uraTargets = t.uraIndicators.map(getDoraFromIndicator); // 추가
       let doraCount = 0;
+      let uraFromInd = 0; // 추가
       let akaCount = 0;
-
+    
       const allTiles = [...t.hand];
       t.melds.forEach((m) => m.tiles.forEach((x) => allTiles.push(x)));
-
+    
       allTiles.forEach((tile) => {
         if (tile.red) akaCount++;
         doraTargets.forEach((target) => {
           if (tile.id === target) doraCount++;
         });
+        uraTargets.forEach((target) => { // 추가
+          if (tile.id === target) uraFromInd++;
+        });
       });
-
+    
+      const uraCount = uraFromInd + t.ura; // 표시패 자동 계산 + 수동 입력 합산
       const kitaCount = state.players === 3 ? t.kita : 0;
-      return { doraCount, akaCount, uraCount: t.ura, kitaCount, totalDora: doraCount + akaCount + t.ura + kitaCount };
+      return { doraCount, akaCount, uraCount, kitaCount, totalDora: doraCount + akaCount + uraCount + kitaCount };
     }
 
     /**
@@ -1411,13 +1430,16 @@
 
       // 도라 계산 (전달된 handArr 기준)
       const doraTargets = t.doraIndicators.map(getDoraFromIndicator);
-      let doraCount = 0, akaCount = 0;
+      const uraTargets = t.uraIndicators.map(getDoraFromIndicator); // 추가
+      let doraCount = 0, uraFromInd = 0, akaCount = 0; // 수정
       const allTiles = [...handArr];
       meldsArr.forEach((m) => m.tiles.forEach((x) => allTiles.push(x)));
       allTiles.forEach((tile) => {
         if (tile.red) akaCount++;
         doraTargets.forEach((target) => { if (tile.id === target) doraCount++; });
+        uraTargets.forEach((target) => { if (tile.id === target) uraFromInd++; }); // 추가
       });
+      const uraCount = uraFromInd + t.ura; // 추가
       const kitaCount = state.players === 3 ? t.kita : 0;
       const doraStats = { doraCount, akaCount, uraCount: t.ura, kitaCount, totalDora: doraCount + akaCount + t.ura + kitaCount };
 
@@ -2159,15 +2181,17 @@
         { title: '자패', ids: [27,28,29,30,31,32,33], redId: null },
       ];
 
+      const isIndMode = state.tiles.inputMode === 'dora' || state.tiles.inputMode === 'ura';
+
       palette.innerHTML = rows.map((row) => {
         const tilesHTML = row.ids.map((id) => {
-          const disabled = isSanmaDisabled(id) || (state.tiles.inputMode !== 'dora' && counts[id] >= 4);
+          const disabled = isSanmaDisabled(id) || (!isIndMode && counts[id] >= 4);
           return renderTileHTML(id, { disabled, dataAttrs: `data-pal-id="${id}" data-pal-red="false"` });
         }).join('');
 
         let redHTML = '';
         if (row.redId !== null) {
-          const disabled = isSanmaDisabled(row.redId) || (state.tiles.inputMode !== 'dora' && counts[row.redId] >= 4);
+          const disabled = isSanmaDisabled(row.redId) || (!isIndMode && counts[row.redId] >= 4);
           redHTML = `<div class="pl-1.5 ml-1 border-l border-ivory-300 flex items-center">
             ${renderTileHTML(row.redId, { red: true, disabled, dataAttrs: `data-pal-id="${row.redId}" data-pal-red="true"` })}
           </div>`;
@@ -2194,6 +2218,9 @@
       if (t.inputMode === 'dora') {
         if (t.doraIndicators.length >= 5) return;
         t.doraIndicators.push(id);
+      } else if (t.inputMode === 'ura') {
+        if (t.uraIndicators.length >= 5) return;
+        t.uraIndicators.push(id);
       } else if (t.inputMode === 'hand') {
         if (t.hand.length >= neededHand || counts[id] >= 4) return;
         t.hand.push({ id, red: isRed });
@@ -2360,9 +2387,30 @@
           });
         });
       }
-
+      
+      // 뒷도라 표시패
+      const uraCont = document.getElementById('ura-indicators-container');
+      if (t.uraIndicators.length === 0) {
+        uraCont.innerHTML = '<span class="text-[11px] text-emerald-200/50">없음 (뒷도라 표시패 모드에서 클릭)</span>';
+      } else {
+        uraCont.innerHTML = t.uraIndicators.map((id, idx) => {
+          const actual = getDoraFromIndicator(id);
+          return `<div data-ura-del="${idx}" class="ura-del-item inline-flex items-center gap-1 bg-purple-950/40 px-1.5 py-1 rounded-lg border border-purple-400/30 cursor-pointer hover:bg-crimson-700/50" title="클릭하여 삭제">
+            ${renderTileHTML(id, { small: true })}
+            <span class="text-[10px] text-purple-200 font-bold">→${tileKoName(actual)}</span>
+          </div>`;
+        }).join('');
+        uraCont.querySelectorAll('.ura-del-item').forEach((el) => {
+          el.addEventListener('click', () => {
+            t.uraIndicators.splice(Number(el.dataset.uraDel), 1);
+            renderTilesTab();
+            updateResultCard();
+          });
+        });
+      }
+      
       const ds = getDoraStats();
-      document.getElementById('dora-auto-summary').textContent = `도라 ${ds.doraCount} · 적도라 ${ds.akaCount}${state.players === 3 ? ` · 북빼기 ${ds.kitaCount}` : ''}`;
+      document.getElementById('dora-auto-summary').textContent = `도라 ${ds.doraCount} · 적도라 ${ds.akaCount} · 뒷도라 ${ds.uraCount}${state.players === 3 ? ` · 북빼기 ${ds.kitaCount}` : ''}`;
 
       // 입력 모드 버튼
       const hints = {
@@ -2372,7 +2420,9 @@
         minkan: '패를 클릭하면 같은 패 4장(명깡, 후로 처리)이 등록됩니다.',
         ankan: '패를 클릭하면 같은 패 4장(암깡, 멘젠 유지)이 등록됩니다.',
         dora: '패를 클릭하면 도라 표시패(최대 5장)로 등록되며 실제 도라가 자동 계산됩니다.',
+        ura: '패를 클릭하면 뒷도라 표시패(최대 5장)로 등록되며 실제 뒷도라가 자동 계산됩니다.',
       };
+      
       document.getElementById('input-mode-hint').textContent = hints[t.inputMode];
       document.querySelectorAll('.input-mode-btn').forEach((btn) => {
         const active = btn.dataset.inputMode === t.inputMode;
@@ -2983,6 +3033,7 @@
           state.tiles.winIdx = y.ex.winIdx;
           state.tiles.melds = (y.ex.melds || []).map((m) => ({ ...m, tiles: m.tiles.map(t => ({ ...t })) }));
           state.tiles.doraIndicators = [];
+          state.tiles.uraIndicators = []; // ← 추가
           state.tiles.winType = y.ex.winType || 'ron';
           state.tiles.role = 'ko';
           state.tiles.ura = 0; state.tiles.kita = 0;
@@ -3061,6 +3112,7 @@
             document.getElementById('sanma-clean-toast').classList.remove('hidden');
           }
           t.doraIndicators = t.doraIndicators.filter((id) => !(id >= 1 && id <= 7));
+          t.uraIndicators = t.uraIndicators.filter((id) => !(id >= 1 && id <= 7)); // ← 추가
         }
         updateGlobalModeUI();
         renderTilesTab();
@@ -3171,6 +3223,7 @@
       });
       document.getElementById('btn-tile-clear').addEventListener('click', () => {
         state.tiles.hand = []; state.tiles.melds = []; state.tiles.doraIndicators = [];
+        state.tiles.uraIndicators = []; // ← 추가
         state.tiles.winIdx = -1; state.tiles.ura = 0; state.tiles.kita = 0;
         Object.keys(state.tiles.sit).forEach((k) => (state.tiles.sit[k] = false));
         renderTilesTab(); updateResultCard();
@@ -3185,6 +3238,7 @@
           state.tiles.winIdx = p.winIdx;
           state.tiles.melds = p.melds.map((m) => ({ ...m, tiles: m.tiles.map((x) => ({ ...x })) }));
           state.tiles.doraIndicators = [...p.dora];
+          state.tiles.uraIndicators = []; // ← 추가
           state.tiles.winType = p.winType;
           state.tiles.role = p.role;
           state.tiles.ura = 0; state.tiles.kita = 0;
