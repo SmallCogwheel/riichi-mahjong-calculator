@@ -201,7 +201,7 @@
             리치 마작 점수 계산기
             <span class="hidden sm:inline-block text-[11px] font-semibold bg-gold-500/20 text-gold-400 border border-gold-500/30 px-2 py-0.5 rounded-full">4인 · 3인 산마</span>
           </h1>
-          <p class="text-[11px] sm:text-xs text-emerald-100/75">패 클릭 자동 계산 · 판수/부수 · 조견표</p>
+          <p class="text-[11px] sm:text-xs text-emerald-100/75">패 클릭 자동 계산 · 판수/부수 ·조건표</p>
         </div>
       </div>
 
@@ -316,7 +316,7 @@
       </button>
       <button type="button" data-tab="table" role="tab" aria-selected="false"
         class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">
-        점수 조견표
+        점수조건표
       </button>
       <button type="button" data-tab="guide" role="tab" aria-selected="false"
         class="tab-btn col-span-2 sm:col-span-1 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1">
@@ -740,12 +740,12 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4: 점수 조견표 ==================== -->
+    <!-- ==================== TAB 4: 점수조건표 ==================== -->
     <section id="tab-table" class="tab-panel hidden space-y-4">
       <div class="tile-card rounded-2xl p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-base sm:text-lg font-extrabold text-mat-900">리치 마작 점수 조견표</h2>
+            <h2 class="text-base sm:text-lg font-extrabold text-mat-900">리치 마작 점수조건표</h2>
             <p id="table-mode-note" class="text-xs text-slate-500">셀을 클릭하면 상단 결과 카드에 상세 분담 내역이 표시됩니다.</p>
           </div>
           <div class="flex items-center gap-2">
@@ -1089,7 +1089,7 @@
         fuWait: 0, fuPair: 0, melds: [0, 0, 0, 0]
       },
 
-      // 탭 4: 조견표
+      // 탭 4:조건표
       table: { role: 'ko', selectedCell: null },
 
       // 탭 5: 초보자 역 도감 & 용어 사전
@@ -2808,7 +2808,7 @@
       });
     }
 
-    /* --- 탭 4: 점수 조견표 렌더링 --- */
+    /* --- 탭 4: 점수조건표 렌더링 --- */
     function renderScoreTable() {
       const role = state.table.role;
       document.querySelectorAll('.tb-role-btn').forEach((btn) => {
